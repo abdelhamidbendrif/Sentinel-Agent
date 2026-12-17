@@ -1,0 +1,39 @@
+<style>
+[data-testid="stHeader"],[data-testid="stToolbar"],#MainMenu{display:none}
+.stMainBlockContainer{max-width:1130px;padding:25px 4.5% 60px}
+.stApp, .stApp p, .stApp button {font-family:Inter,"Segoe UI",sans-serif}
+.stApp{background:#f5f7f8}
+.mast,.brand,.system,.line,.mode,.receipt,.sectiontitle{display:flex;align-items:center}
+.mast,.line,.receipt,.sectiontitle{justify-content:space-between}
+.mast{padding-bottom:6px}.brand{font-weight:750;font-size:23px;letter-spacing:-.9px;gap:11px}
+.brand i{display:block;background:#087866;width:29px;height:33px;clip-path:polygon(50% 0,98% 15%,94% 63%,80% 82%,50% 100%,20% 82%,6% 63%,2% 15%);position:relative}
+.brand i:before{content:"";position:absolute;top:8px;left:10px;width:7px;height:11px;border:solid white;border-width:0 2px 2px 0;transform:rotate(40deg)}
+.brand span,.system,.sectiontitle small{font-size:13px;color:#536977;font-weight:500;letter-spacing:0}
+.brand span{padding-left:16px;margin-left:5px;border-left:1px solid #cbd6db}
+.system b{width:7px;height:7px;border-radius:50%;background:#0a9677;margin-right:9px;box-shadow:0 0 0 4px #ddf0ea}
+[data-testid="stButtonGroup"]{border-bottom:1px solid #d9e0e4;padding-bottom:12px}
+[data-testid="stButtonGroup"] button{border:0!important;background:transparent;color:#506571;border-radius:7px!important}
+[data-testid="stButtonGroup"] button[aria-pressed=true],[data-testid="stButtonGroup"] button[kind*=Active]{background:#d9eee9;color:#006654}
+.intro h1{font-size:clamp(30px,3vw,39px);letter-spacing:-1.45px;line-height:1.18;padding:10px 0 5px}
+.intro p,.reason{color:#536977;font-size:15px;margin:0}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stExpander"] details,.result{background:white;border:1px solid #dae3e6;border-radius:15px;box-shadow:0 2px 4px #172e3910}
+[data-testid="stVerticalBlockBorderWrapper"]{padding:22px!important}
+.kicker{font:600 11px/1.5 Consolas,monospace;letter-spacing:1.35px;color:#54707a;margin-bottom:6px}
+.request{font-size:18px;font-weight:500;letter-spacing:-.3px}.request b{color:#007568}
+.source{background:#f4f7f8;border:1px solid #e1e9eb;border-radius:9px;padding:15px 17px;min-height:104px;font-size:14px;line-height:1.8}
+.source code{color:#096f60;background:transparent;padding:0}
+mark{background:#ffebc7;color:#86480b;border-radius:4px;padding:2px 4px;display:block;width:fit-content;font-family:Consolas,monospace;font-size:13px}
+.sectiontitle{font-size:20px;letter-spacing:-.5px;font-weight:700;padding-top:8px}
+.result{padding:21px 23px;--tone:#087764;--pale:#def3ec}
+.warn{--tone:#904a0d;--pale:#fff0d8}.bad{--tone:#aa3540;--pale:#feeaea}
+.mode{gap:10px;font-size:16px;font-weight:650}.mode em{background:#edf2f5;color:#3c5665;padding:4px 9px;font:600 14px/1.5 Consolas,monospace;border-radius:6px}
+.line strong{color:var(--tone);background:var(--pale);font-size:12px;padding:5px 12px;border-radius:20px}
+.result h3{font-size:23px;letter-spacing:-.7px;padding:20px 0 4px;line-height:1.3}
+.reason{min-height:48px;font-size:14px}.receipt{border-top:1px solid #e2e9ec;padding-top:14px;margin-top:12px;font-size:13px;color:#617481;gap:8px;flex-wrap:wrap}
+.receipt b{color:var(--tone);font-weight:600}
+@media(max-width:680px){.brand span,.sectiontitle small{display:none}.stMainBlockContainer{padding:18px 15px}.request{font-size:16px}.result{padding:16px}.reason{min-height:0}.system{font-size:12px}.source{min-height:0}}
+ .intro h1,.result h3{margin:0!important;font-family:Inter,"Segoe UI",sans-serif}
+.st-key-inputs{background:white;border-radius:15px!important;border-color:#dae3e6!important;box-shadow:0 2px 4px #172e3910}
+[data-testid="stButtonGroup"]{border:0;padding-bottom:0}
+@media(max-width:680px){[data-testid="stButtonGroup"] button{padding:5px 6px}[data-testid="stButtonGroup"] button p{font-size:12px}}
+</style>

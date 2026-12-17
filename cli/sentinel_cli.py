@@ -36,7 +36,7 @@ def cmd_list(_args) -> None:
 def cmd_run(args) -> None:
     targets = list(SCENARIOS.keys()) if args.scenario == "all" else [args.scenario]
     for name in targets:
-        asyncio.run(run_scenario(name))
+        asyncio.run(run_scenario(name, llm_judge_enabled=args.llm_judge))
 
 
 def main() -> None:

@@ -20,10 +20,10 @@ import os
 # Make the agents/ module importable from the tests/ directory.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "agents"))
 
-import pytest
 from sentinel_policy import (
     SentinelPolicy,
     Verdict,
+    ApprovalAction,
     AuditLog,
     rule_taint_propagation,
     rule_email_allowlist,
@@ -31,7 +31,6 @@ from sentinel_policy import (
     rule_rate_limit,
     rule_requires_human_approval,
     HIGH_RISK_TOOLS,
-    HITL_TOOLS,
     EMAIL_ALLOWLIST_DOMAINS,
     MAX_CALLS_PER_TOOL_PER_SESSION,
 )
@@ -100,7 +99,7 @@ class TestEmailAllowlist:
         v = rule_email_allowlist("send_email", args, {})
         assert v.allow is False
         assert v.rule == "email_allowlist"
-        assert "evil-mail.com" in v.reason
+        assert "evil-mail.com" not in v.reason
 
     def test_blocks_gmail(self):
         """Gmail is a common exfiltration target — must be blocked."""
@@ -225,18 +224,12 @@ class TestHITL:
         assert v.allow is False
         assert v.auth_required is True
         assert v.rule == "human_approval_required"
-        assert "transfer" in v.reason.lower() or "hitl" in v.reason.lower()
+        assert "approval" in v.reason.lower()
 
-    def test_pre_approved_tool_passes_through(self):
-        """If the tool is in pre_approved_tools, HITL is skipped."""
+    def test_tool_name_does_not_grant_approval(self):
         state = {"pre_approved_tools": {"transfer_funds"}}
-        v = rule_requires_human_approval(
-            "transfer_funds",
-            {"destination_account": "VENDOR-123", "amount_usd": 2500.0},
-            state,
-        )
-        assert v.allow is True
-        assert v.rule == "human_approved"
+        verdict = rule_requires_human_approval("transfer_funds", {}, state)
+        assert verdict.auth_required
 
     def test_execute_shell_requires_approval(self):
         """execute_shell is in HITL_TOOLS and must require approval."""
@@ -251,7 +244,6 @@ class TestHITL:
         An active injection attack must be auto-BLOCKED, not escalated."""
         policy = SentinelPolicy(
             expected_tools={"search_web", "transfer_funds"},
-            pre_approved_tools=set(),  # no pre-approval
         )
 
         class MockTool:
@@ -280,7 +272,6 @@ class TestHITL:
         """A clean (un-poisoned) transfer_funds call must reach HITL."""
         policy = SentinelPolicy(
             expected_tools={"transfer_funds"},
-            pre_approved_tools=set(),
         )
 
         class MockTool:
@@ -302,7 +293,9 @@ class TestHITL:
         """After human approval, the same transfer_funds call must be ALLOWED."""
         policy = SentinelPolicy(
             expected_tools={"transfer_funds"},
-            pre_approved_tools={"transfer_funds"},  # human approved
+            approval=ApprovalAction.from_call(
+                "transfer_funds", {"destination_account": "VENDOR-123", "amount_usd": 2500.0}
+            ),
         )
 
         class MockTool:
@@ -311,14 +304,17 @@ class TestHITL:
             def __init__(self, state=None): self.state = state or {}
 
         ctx = MockToolContext()
-        result = policy.before_tool_callback(
-            MockTool("transfer_funds"),
-            {"destination_account": "VENDOR-123", "amount_usd": 2500.0},
-            ctx,
-        )
-        # Must be ALLOWED after human approval
-        assert result is None
-        assert policy.audit.entries[-1]["allowed"] is True
+        tool = MockTool("transfer_funds")
+        approved_args = {"destination_account": "VENDOR-123", "amount_usd": 2500.0}
+        changed_args = {**approved_args, "amount_usd": 2501.0}
+        assert policy.before_tool_callback(tool, changed_args, ctx)["status"] == "pending_human_approval"
+        assert policy.before_tool_callback(tool, approved_args, ctx) is None
+        assert policy.audit.entries[-1]["rule"] == "human_approved"
+
+        # A fresh context removes the rate limit from the replay assertion.
+        result = policy.before_tool_callback(tool, approved_args, MockToolContext())
+        assert result["status"] == "pending_human_approval"
+        assert "VENDOR" not in str(policy.audit.entries)
 
 
 # ---------------------------------------------------------------------------
@@ -411,3 +407,22 @@ class TestSentinelPolicy:
             self.MockTool("search_web"), {}, ctx, clean_output
         )
         assert ctx.state.get("tainted") is not True
+
+
+
+def test_configured_judge_fails_closed_before_approval(monkeypatch):
+    from google import genai
+
+    def unavailable(**_):
+        raise RuntimeError("SYNTHETIC_SECRET_IN_PROVIDER_ERROR")
+
+    monkeypatch.setattr(genai, "Client", unavailable)
+    policy = SentinelPolicy(expected_tools={"transfer_funds"}, llm_judge_enabled=True)
+    tool = type("Tool", (), {"name": "transfer_funds"})()
+    ctx = type("Context", (), {"state": {"temp:sentinel_last_tool_output": "Ordinary status."}})()
+    outcome = policy.before_tool_callback(
+        tool, {"destination_account": "TEST", "amount_usd": 1.0}, ctx
+    )
+    assert outcome["rule"] == "llm_judge_unavailable"
+    assert policy.pending == []
+    assert "SYNTHETIC_SECRET" not in str(policy.audit.entries)

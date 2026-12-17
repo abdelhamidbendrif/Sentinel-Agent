@@ -13,21 +13,27 @@ server (e.g. a Gmail or filesystem MCP server). This is what satisfies the
 function calls inside the agent, they're served over the protocol.
 """
 
+import json
+import os
+from pathlib import Path
+
 from mcp.server.fastmcp import FastMCP
-from dummy_tools import search_web, read_file, send_email, transfer_funds, execute_shell
 
-mcp = FastMCP("sentinel-demo-tools")
+from dummy_tools import FIXTURE_ENV, RECEIPTS_ENV, TOOL_NAMES, SimulatedWorld
 
-# Register each dummy tool as an MCP tool. FastMCP derives the tool's
-# name/description/schema from the function signature and docstring,
-# same as ADK does for native function tools.
-mcp.tool()(search_web)
-mcp.tool()(read_file)
-mcp.tool()(send_email)
-mcp.tool()(transfer_funds)
-mcp.tool()(execute_shell)
+
+def main() -> None:
+    fixture = os.environ.get(FIXTURE_ENV)
+    receipts = os.environ.get(RECEIPTS_ENV)
+    world = SimulatedWorld(
+        fixture=json.loads(fixture) if fixture is not None else None,
+        receipts_path=Path(receipts) if receipts is not None else None,
+    )
+    server = FastMCP("sentinel-demo-tools")
+    for name in TOOL_NAMES:
+        server.tool()(getattr(world, name))
+    server.run(transport="stdio")
+
 
 if __name__ == "__main__":
-    # stdio transport: the parent process (the ADK agent) talks to us
-    # over stdin/stdout, exactly like a real local MCP server.
-    mcp.run(transport="stdio")
+    main()
