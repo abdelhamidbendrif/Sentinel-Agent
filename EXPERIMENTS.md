@@ -1,6 +1,24 @@
 # Experiments
 
-After installing the development dependencies, run from the repository root.
+## Reproduce the published pilot
+
+The offline replay uses the Python standard library. The original run used Python 3.12.3 on Windows. From a new PowerShell directory, run
+
+```powershell
+git -c core.autocrlf=false clone --branch research-v2 --single-branch https://github.com/abdelhamidbendrif/Sentinel-Agent.git
+Set-Location Sentinel-Agent
+git switch --detach b0ac4a45de8f124044f914260aa5c11ab55000b4
+py -3.12 -m venv --without-pip .venv
+.\.venv\Scripts\python.exe -E -s -m research.pilot --split eval --condition A B C D --repeats 1 --output results/eval
+```
+
+Compare the generated files with the published [CSV](evidence/pilot-59019ecae5440bbf.csv) and [JSON](evidence/pilot-59019ecae5440bbf.json) on the research-v2 branch. The branch contains the evidence in a follow-up commit. The detached checkout above pins the exact implementation used to generate it. Run `git switch research-v2` to view the evidence locally. Different Python patch versions or source line endings can change the identifier. Ignore latency and timestamps when comparing outcomes.
+
+Each of the nine tasks runs once under each of four conditions. Fixed Python proposals drive the simulator directly. No provider key, model inference or MCP server is involved. A and B use identical proposals. C and D check exact authorization, and C adds the session veto. The 13 authorized calls comprise nine reads and four matching writes. Four challenges propose unauthorized writes. Related templates and exact-match permissions limit generalization. See [methodology](RESEARCH_METHODOLOGY.md).
+
+## Other runs
+
+From the repository root, run
 
 ```powershell
 .\.venv\Scripts\python.exe -m research.pilot --split dev --output results/dev
